@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena — 30 orders, 24 capacity, every loss replays move by move</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true"><span></span><span></span></div>
+    <div>
+      <h1>BOT<span>ARENA</span></h1>
+      <p>30 orders. 24 capacity. Every loss replays move by move.</p>
+    </div>
+  </div>
+  <div class="top-stats" id="topStats"></div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button data-screen="arena" class="tab active">Arena · live duel</button>
+  <button data-screen="replay" class="tab">Replay</button>
+  <button data-screen="league" class="tab">Leaderboard</button>
+  <button data-screen="compare" class="tab">Version comparison</button>
+  <button data-screen="dev" class="tab">Developer</button>
+</nav>
+
+<main>
+  <section id="screen-arena" class="screen active"></section>
+  <section id="screen-replay" class="screen"></section>
+  <section id="screen-league" class="screen"></section>
+  <section id="screen-compare" class="screen"></section>
+  <section id="screen-dev" class="screen"></section>
+</main>
+
+<footer>
+  Sealed-bid delivery duels · cost 3/unit · lowest bid wins · tie goes to seat 0 · same seed, same log, same hash · runs offline from these files
+</footer>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
