@@ -51,6 +51,15 @@ function duelHTML(log, step) {
   const events = flatEvents(log);
   const ev = events[step];
   const a = botById(log.botA); const b = botById(log.botB);
+  // Cumulative duel score up to this step (leg 1 final counts once leg 2 starts).
+  let cumA = 0; let cumB = 0;
+  for (let i = 0; i <= step; i++) {
+    const e = events[i];
+    if (e.winnerSeat !== null) {
+      const winnerId = e.winnerSeat === 0 ? e.seat0.id : e.seat1.id;
+      if (winnerId === log.botA) cumA += e.profit; else cumB += e.profit;
+    }
+  }
   const done = step === events.length - 1;
   const verdict = done
     ? (log.winner === null
@@ -73,7 +82,7 @@ function duelHTML(log, step) {
       <div class="meta">size <b>${ev.size} units</b> · cost <b>${ev.cost}</b></div>
       <div class="meta">max profit <b>${ev.ceiling - ev.cost}</b> · lowest bid wins</div>
       <div class="vs">${esc(a.name)} vs ${esc(b.name)}</div>
-      <div class="meta">final total ${log.totalA}–${log.totalB} · hash #${log.hash}</div>
+      <div class="meta">duel score so far <b>${cumA}–${cumB}</b> · hash #${log.hash}</div>
     </div>
     ${botPanel(ev.seat1, 1, ev.bid1, ev, ev.winnerSeat === 1)}
   </div>
@@ -230,7 +239,9 @@ function renderLeague(seedBase = '1') {
     <h3 class="sec">Head-to-head wins (of ${seeds.length * 2} duels per pair)</h3>
     ${matrix}
     <p class="note">Every pair plays both seat orders on every seed, so seat priority can never decide the league.
-    Change the seed set and re-run: the table is recomputed live from the same deterministic engine.</p>`;
+    Change the seed set and re-run: the table is recomputed live from the same deterministic engine.</p>
+    <h3 class="sec">Meet the bots</h3>
+    <div class="cols">${BOTS.map((b) => `<p class="note" style="margin:4px 0"><span class="dot" style="background:${b.color}"></span><b style="color:var(--ink)">${esc(b.name)}</b> — ${esc(b.tagline)}</p>`).join('')}</div>`;
   $('#leagueRun').onclick = () => renderLeague($('#leagueSeed').value || '1');
 }
 
@@ -357,6 +368,14 @@ function switchScreen(name) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === `screen-${name}`));
 }
 document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => switchScreen(t.dataset.screen); });
+document.addEventListener('keydown', (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  const active = document.querySelector('.screen.active')?.id;
+  if (e.key === 'ArrowRight' && active === 'screen-arena') { stopArena(); arena.step = Math.min(59, arena.step + 1); renderArena(); }
+  if (e.key === 'ArrowLeft' && active === 'screen-arena') { stopArena(); arena.step = Math.max(0, arena.step - 1); renderArena(); }
+  if (e.key === 'ArrowRight' && active === 'screen-replay') { replay.step = Math.min(59, replay.step + 1); renderReplay(); }
+  if (e.key === 'ArrowLeft' && active === 'screen-replay') { replay.step = Math.max(0, replay.step - 1); renderReplay(); }
+});
 
 renderArena();
 renderReplay();
