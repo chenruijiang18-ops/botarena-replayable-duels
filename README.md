@@ -29,7 +29,9 @@ First league lesson (seeds 1–5, 150 duels): patience wins. Sniper (only fat pr
 2. **Replay** — open any finished duel from its seed and step through all 60 orders; every order explains why it was won or lost ("Tie at 12: fixed seat priority gives it to seat 0"). Seed + hash in large type.
 3. **Leaderboard** — round-robin of all 6 bots, each pair in both seat orders over 5 seeds (150 duels), with W/D/L, league points (3 per win, 1 per draw), average score, and a head-to-head matrix.
 4. **Version comparison** — run version X and Y (default Taktik v1 vs v2) against the same 3 opponents on the same 5 seeds; shows the score difference per opponent and lists the orders where the result flipped, biggest first.
-5. **Developer** — the bot interface, how to add a bot, and JSON export/import of a full duel log (hash re-verified on import).
+5. **Developer** — the bot interface, how to add a bot, JSON export/import of a full duel log (hash re-verified on import), and a **bot playground**: write a bot in the browser and fight all 6 reference bots over 60 duels to see where it ranks.
+
+Arena and Replay also draw the cumulative duel-score progression across all 60 orders, and the Leaderboard mines seeds 1–40 across every pair for the closest duels (one click opens the replay).
 
 ## Built-in bots
 
