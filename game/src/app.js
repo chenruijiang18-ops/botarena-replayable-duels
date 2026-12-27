@@ -87,8 +87,39 @@ function duelHTML(log, step) {
     ${botPanel(ev.seat1, 1, ev.bid1, ev, ev.winnerSeat === 1)}
   </div>
   <p class="reason">${esc(ev.reason)}${verdict ? ` <b>${esc(verdict)}</b>` : ''}</p>
+  ${scoreChart(events, step, a, b, log.botA)}
   <div class="timeline" style="--ca:${a.color};--cb:${b.color}">${cells}</div>
   <div class="timeline-labels"><span>LEG 1 · ${esc(a.name)} in seat 0</span><span>LEG 2 · ${esc(b.name)} in seat 0</span></div>`;
+}
+
+// Cumulative duel-score lines for both bots, drawn up to the current step.
+function scoreChart(events, step, a, b, botAId) {
+  const W = 1180; const H = 92; const pad = 8;
+  let cumA = 0; let cumB = 0; const ptsA = [[0, 0]]; const ptsB = [[0, 0]];
+  events.forEach((e, i) => {
+    if (e.winnerSeat !== null) {
+      const winnerId = e.winnerSeat === 0 ? e.seat0.id : e.seat1.id;
+      if (winnerId === botAId) cumA += e.profit; else cumB += e.profit;
+    }
+    ptsA.push([i + 1, cumA]); ptsB.push([i + 1, cumB]);
+  });
+  const maxY = Math.max(10, cumA, cumB);
+  const xy = ([x, y]) => `${(pad + (x / 60) * (W - 2 * pad)).toFixed(1)},${(H - pad - (y / maxY) * (H - 2 * pad)).toFixed(1)}`;
+  const upto = (pts) => pts.slice(0, step + 2).map(xy).join(' ');
+  const full = (pts) => pts.map(xy).join(' ');
+  const curX = pad + ((step + 1) / 60) * (W - 2 * pad);
+  return `<div class="chart-wrap">
+    <div class="chart-labels"><span style="color:${a.color}">■ ${esc(a.name)} cumulative</span>
+    <span>duel score progression · 60 orders · leg break at 30</span>
+    <span style="color:${b.color}">${esc(b.name)} cumulative ■</span></div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="score-chart" aria-label="Cumulative score chart">
+      <line x1="${W / 2}" y1="0" x2="${W / 2}" y2="${H}" stroke="#22305a" stroke-dasharray="4 4"/>
+      <polyline points="${full(ptsA)}" fill="none" stroke="${a.color}" stroke-width="1.5" opacity="0.35"/>
+      <polyline points="${full(ptsB)}" fill="none" stroke="${b.color}" stroke-width="1.5" opacity="0.35"/>
+      <polyline points="${upto(ptsA)}" fill="none" stroke="${a.color}" stroke-width="3"/>
+      <polyline points="${upto(ptsB)}" fill="none" stroke="${b.color}" stroke-width="3"/>
+      <line x1="${curX}" y1="0" x2="${curX}" y2="${H}" stroke="#ffffff" stroke-width="1.5" opacity="0.7"/>
+    </svg></div>`;
 }
 
 function botOptions(selected, extra = []) {
@@ -241,8 +272,34 @@ function renderLeague(seedBase = '1') {
     <p class="note">Every pair plays both seat orders on every seed, so seat priority can never decide the league.
     Change the seed set and re-run: the table is recomputed live from the same deterministic engine.</p>
     <h3 class="sec">Meet the bots</h3>
-    <div class="cols">${BOTS.map((b) => `<p class="note" style="margin:4px 0"><span class="dot" style="background:${b.color}"></span><b style="color:var(--ink)">${esc(b.name)}</b> — ${esc(b.tagline)}</p>`).join('')}</div>`;
+    <div class="cols">${BOTS.map((b) => `<p class="note" style="margin:4px 0"><span class="dot" style="background:${b.color}"></span><b style="color:var(--ink)">${esc(b.name)}</b> — ${esc(b.tagline)}</p>`).join('')}</div>
+    <h3 class="sec">Closest duels in the seed mine (all pairs, seeds 1–40)</h3>
+    <div class="order-list" style="max-height:190px">${closestDuels().map((d) => `
+      <button data-close="${d.a}|${d.b}|${d.seed}">
+        <span>${esc(botById(d.a).name)} vs ${esc(botById(d.b).name)} · seed ${d.seed} · hash #${d.hash}</span>
+        <span><b>${d.totalA}–${d.totalB}</b> · margin ${Math.abs(d.totalA - d.totalB)} · open replay →</span>
+      </button>`).join('')}</div>`;
+  el.querySelectorAll('[data-close]').forEach((btn) => {
+    btn.onclick = () => {
+      const [a, b, seed] = btn.dataset.close.split('|');
+      replay.a = a; replay.b = b; replay.seed = seed; replay.imported = null; replay.step = 59;
+      renderReplay(); switchScreen('replay');
+    };
+  });
   $('#leagueRun').onclick = () => renderLeague($('#leagueSeed').value || '1');
+}
+
+function closestDuels() {
+  const found = [];
+  for (let i = 0; i < BOTS.length; i++) {
+    for (let j = i + 1; j < BOTS.length; j++) {
+      for (let seed = 1; seed <= 40; seed++) {
+        const d = runDuel(BOTS[i], BOTS[j], String(seed));
+        found.push({ a: d.botA, b: d.botB, seed: d.seed, totalA: d.totalA, totalB: d.totalB, hash: d.hash });
+      }
+    }
+  }
+  return found.sort((x, y) => Math.abs(x.totalA - x.totalB) - Math.abs(y.totalA - y.totalB)).slice(0, 6);
 }
 
 // ---------- Version comparison ----------
@@ -339,7 +396,24 @@ export function myBot(state) {
         <span class="note" id="devMsg"></span>
       </div>
     </div>
-  </div>`;
+  </div>
+  <h3 class="sec">Bot playground: write a bot, fight the league</h3>
+  <p class="note">Edit the function body, then run it against all 6 reference bots on seeds 1–5
+  (60 duels, both seat orders). It runs locally in your browser — nothing is uploaded.
+  Beat Sniper's 126 league points and you have a champion.</p>
+  <div class="controls">
+    <label>Bot name<input type="text" id="pgName" value="MyBot"></label>
+    <button class="btn primary" id="pgRun">Fight the league (60 duels)</button>
+    <span class="note" id="pgMsg"></span>
+  </div>
+  <textarea id="pgCode" style="min-height:150px">// state: { order:{index,size,ceiling}, cost, capacityLeft, ordersLeft, score, opponentScore, seat, seed, leg }
+// return an integer bid, or null to pass
+const headroom = state.order.ceiling - state.cost;
+if (state.capacityLeft < state.order.size) return null;
+if (headroom / state.order.size < 1.8) return null;      // skip thin orders
+const scarce = state.capacityLeft / Math.max(1, state.ordersLeft * 3);
+return state.cost + Math.max(1, Math.round(headroom * (0.15 + (1 - scarce) * 0.4)));</textarea>
+  <div id="pgResult"></div>`;
   $('#devExport').onclick = () => downloadJSON(arena.log, `botarena-duel-${arena.log.seed}-${arena.log.hash}.json`);
   $('#devCopy').onclick = async () => {
     $('#devText').value = JSON.stringify(arena.log, null, 2);
@@ -360,6 +434,29 @@ export function myBot(state) {
   };
   $('#devImport').onclick = () => doImport($('#devText').value);
   $('#devFile').onchange = async (e) => { const f = e.target.files[0]; if (f) doImport(await f.text()); };
+  $('#pgRun').onclick = () => {
+    try {
+      const body = $('#pgCode').value;
+      // Local-only playground: the visitor's own code, in their own browser.
+      const fn = new Function('state', body);
+      const mine = { id: 'playground', name: $('#pgName').value || 'MyBot', tagline: 'playground bot', color: '#38bdf8', fn };
+      const league = runLeague([...BOTS, mine], ['1', '2', '3', '4', '5']);
+      const rank = league.standings.findIndex((r) => r.bot === 'playground') + 1;
+      const me = league.standings[rank - 1];
+      $('#pgMsg').textContent = '';
+      $('#pgResult').innerHTML = `
+        <p class="verdict">${esc(me.name)} finishes #${rank} of 7 — ${me.w}W ${me.d}D ${me.l}L,
+        <span class="pts">${me.points} pts</span>, avg ${me.avgScore.toFixed(1)} per duel.</p>
+        <table><tr><th># Bot</th><th>W</th><th>D</th><th>L</th><th>Points</th><th>Avg score</th></tr>
+        ${league.standings.map((r, i) => `<tr class="${r.bot === 'playground' ? 'first' : ''}">
+          <td>${i + 1}. <span class="dot" style="background:${r.color}"></span><b>${esc(r.name)}</b></td>
+          <td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td class="pts">${r.points}</td><td>${r.avgScore.toFixed(1)}</td></tr>`).join('')}
+        </table>`;
+    } catch (err) {
+      $('#pgMsg').textContent = `Bot error: ${err.message}`;
+      $('#pgResult').innerHTML = '';
+    }
+  };
 }
 
 // ---------- tabs / boot ----------

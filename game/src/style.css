@@ -103,3 +103,11 @@ textarea{width:100%;min-height:130px;background:#0a0f20;color:var(--ink);border:
 .order-list button{display:flex;justify-content:space-between;width:100%;background:none;border:none;border-bottom:1px solid #18224a;
   color:var(--ink);padding:8px 14px;cursor:pointer;font-size:14px;text-align:left}
 .order-list button.cur{background:#1b2a57;font-weight:800}
+.chart-wrap{margin-top:12px;background:#0a0f20;border:1px solid var(--line);border-radius:12px;padding:8px 14px 4px}
+.chart-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.6px}
+.score-chart{width:100%;height:52px;display:block}
+.bot-panel{padding:13px 16px}
+.reason{padding:9px 16px}
+.timeline button{height:26px}
+.bid-num{font-size:72px}
+.order-card .ceiling{font-size:64px}
